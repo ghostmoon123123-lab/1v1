@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Slaptral Plane</title>
+<meta name="claude:search" content="A 3D third-person one-on-one slap fighting game against a computer bot, played in the browser with keyboard and mouse or touch joysticks. Blobby noodle-limbed fighters slap, parry, dash and charge heavy slaps on floating pastel islands over a swirling psychedelic void, winning by draining health or knocking the bot off the edge. Rhythm-timed slaps, perfect dodges and an astral super move add depth, in the spirit of platform fighters and arena brawlers.">
+<meta name="theme-color" content="#26103a">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Shrikhand&family=Patrick+Hand&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<script type="importmap">{ "imports": { "three": "./vendor/three.module.min.js" } }</script>
+</head>
+<body>
+<canvas id="c"></canvas>
+
+<div id="hud" class="hidden">
+  <div class="top">
+    <div class="side p1">
+      <div class="name">YOU <span class="pips" id="pips1"></span></div>
+      <div class="bar hp"><div class="ghost" id="hpG1"></div><div class="fill" id="hp1"></div></div>
+      <div class="bar st"><div class="fill" id="st1"></div></div>
+      <div class="bar gr"><div class="fill" id="gr1"></div><span class="tag" id="grTag1">GROOVE</span></div>
+    </div>
+    <div class="mid"><div id="timer">90</div><div id="lockInd">LOCK-ON</div></div>
+    <div class="side p2">
+      <div class="name"><span class="pips" id="pips2"></span> <span id="botName">THE HUM</span></div>
+      <div class="bar hp"><div class="ghost" id="hpG2"></div><div class="fill" id="hp2"></div></div>
+      <div class="bar st"><div class="fill" id="st2"></div></div>
+      <div class="bar gr"><div class="fill" id="gr2"></div><span class="tag" id="grTag2">GROOVE</span></div>
+    </div>
+  </div>
+  <div id="beat"><div class="ring"></div><div class="dot"></div><div id="flow"></div></div>
+  <div id="keys">LMB slap · RMB hold heavy · F guard/parry · Shift dash · Space jump · E astral · Tab lock · Esc pause</div>
+</div>
+
+<div id="popups"></div>
+<div id="banner"></div>
+
+<div id="touch" class="hidden">
+  <div class="stick-base"><div class="stick-knob"></div></div>
+  <div class="tbtns">
+    <button data-btn="guard" class="tb guard">GUARD</button>
+    <button data-btn="heavy" class="tb heavy">HEAVY</button>
+    <button data-btn="light" class="tb light">SLAP</button>
+    <button data-btn="dash" class="tb dash">DASH</button>
+    <button data-btn="jump" class="tb jump">JUMP</button>
+    <button data-btn="astral" class="tb astral" id="astralBtn">ASTRAL</button>
+  </div>
+  <button data-btn="lock" class="tb small lockb">LOCK</button>
+  <button data-btn="pause" class="tb small pauseb">II</button>
+  <div class="thint">drag left: move · drag right: look</div>
+</div>
+
+<section id="menu" class="panel">
+  <div class="card">
+    <h1>Slaptral<br>Plane</h1>
+    <p class="sub">A one-on-one slap duel on islands floating through a melting dream.<br>Drain the bot's health, or slap it into the void.</p>
+    <div class="diff" id="diff">
+      <button data-level="practice">Practice<small>passive dummy</small></button>
+      <button data-level="chill">Chill<small>gentle bot</small></button>
+      <button data-level="trippy" class="rec">Trippy<small>reads you sometimes</small></button>
+      <button data-level="enlightened">Enlightened<small>parries, punishes, ring-outs</small></button>
+    </div>
+    <div class="row">
+      <button id="howBtn" class="ghostbtn">How to slap</button>
+      <button id="soundBtn" class="ghostbtn">Sound: on</button>
+    </div>
+    <p class="fine" id="deviceHint"></p>
+  </div>
+</section>
+
+<section id="howto" class="panel hidden">
+  <div class="card wide">
+    <h2>How to slap</h2>
+    <div class="cols">
+      <div>
+        <h3>Controls</h3>
+        <table class="ctl">
+          <tr><th></th><th>Computer</th><th>Phone</th></tr>
+          <tr><td>Move</td><td>WASD / arrows</td><td>left thumb drag</td></tr>
+          <tr><td>Camera</td><td>mouse (click to capture)</td><td>right thumb drag</td></tr>
+          <tr><td>Slap</td><td>Left click / J</td><td>SLAP</td></tr>
+          <tr><td>Heavy</td><td>hold Right click / K</td><td>hold HEAVY</td></tr>
+          <tr><td>Guard · parry</td><td>hold F / Q / L</td><td>GUARD</td></tr>
+          <tr><td>Dash</td><td>Shift</td><td>DASH</td></tr>
+          <tr><td>Jump (×2)</td><td>Space</td><td>JUMP</td></tr>
+          <tr><td>Astral Palm</td><td>E</td><td>ASTRAL</td></tr>
+          <tr><td>Lock-on</td><td>Tab / R / middle click</td><td>LOCK</td></tr>
+        </table>
+        <h3>Directional slaps</h3>
+        <p>Hold a direction as you slap. <b>Forward/none</b>: push. <b>Left/Right</b>: sweep the bot sideways — steer it toward an edge. <b>Back</b>: lift — launches it upward for an air combo. <b>In the air</b>: spike — slams it down (deadly over the void). Heavies take a direction too.</p>
+      </div>
+      <div>
+        <h3>The fight</h3>
+        <ul>
+          <li><b>Chain three slaps</b> (L·R·finisher). Early hits keep the bot close; the finisher sends it flying.</li>
+          <li><b>Lower health = flies further.</b> Chip it down, then go for the ring-out.</li>
+          <li><b>Heavy</b>: hold to charge, release to swing. Breaks guards. Full charge glows and shrugs off one slap. Press guard or dash while charging to <b>feint</b>.</li>
+          <li><b>Guard</b> blocks slaps but drains stamina. <b>Tap guard just before a hit</b> to <b>parry</b>: the attacker reels, wide open. Mashing doesn't work.</li>
+          <li><b>Dash</b> is briefly invulnerable. Dash <i>just</i> as a slap lands for a <b>Phase</b>: time slows for everyone but you and your next slap hits 1.5× harder.</li>
+          <li><b>Tech</b>: tap guard right before you crash down after a big hit to bounce straight back up.</li>
+          <li><b>Rhythm</b>: slaps pressed on the music's eighth-note pulse (watch the ring) are <b>on beat</b>, hit harder and build <b>Flow</b>.</li>
+          <li><b>Groove</b> fills from clean play. Full groove unlocks the <b>Astral Palm</b>: unblockable, enormous — but it can be parried or dodged.</li>
+          <li>After a slap connects you can cancel into dash or jump. Got knocked off? Jump again and air-dash back.</li>
+        </ul>
+      </div>
+    </div>
+    <button class="closeHow bigbtn">Got it</button>
+  </div>
+</section>
+
+<section id="pause" class="panel hidden">
+  <div class="card">
+    <h2>Paused</h2>
+    <div class="stack">
+      <button id="resumeBtn" class="bigbtn">Resume</button>
+      <button id="restartBtn" class="ghostbtn">Restart match</button>
+      <button id="howBtn2" class="ghostbtn">How to slap</button>
+      <button id="lockBtn" class="ghostbtn">Lock-on: on</button>
+      <button id="soundBtn2" class="ghostbtn">Sound: on</button>
+      <label class="sens">Camera sensitivity <input id="sens" type="range" min="0.3" max="2.5" step="0.1" value="1"></label>
+      <button id="quitBtn" class="ghostbtn">Quit to menu</button>
+    </div>
+  </div>
+</section>
+
+<section id="result" class="panel hidden">
+  <div class="card">
+    <h2 id="resTitle">You win</h2>
+    <p id="resSub" class="sub"></p>
+    <div id="resStats" class="stats"></div>
+    <div class="row">
+      <button id="againBtn" class="bigbtn">Rematch</button>
+      <button id="menuBtn" class="ghostbtn">Menu</button>
+    </div>
+  </div>
+</section>
+
+<div id="loading">tuning the vibrations…</div>
+<script type="module" src="src/main.js"></script>
+</body>
+</html>
